@@ -178,7 +178,7 @@ function move(dt){
  anim(slideT>0?'Slide':punchT>0?'Punch':!onGround?'Jump':sp>2.3?'Run':sp>.2?'Walk':'Idle');
  if(cur==='Walk'||cur==='Run')acts[cur].timeScale=THREE.MathUtils.clamp(sp/(cur==='Run'?3:1.2),.6,1.8)}
 const clock=new THREE.Clock();
-R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033);if(state==='lobby')move(dt);shadow.position.set(pos.x,(cast(V(pos.x,pos.y+.4,pos.z),DOWN,9)?.point.y??pos.y)+.02,pos.z);for(let i=1;i<900;i+=3){flakes[i]-=dt;if(flakes[i]<0)flakes[i]=14}sg.attributes.position.needsUpdate=true;mixer?.update(dt);player.position.copy(pos);
+R.setAnimationLoop(window.lobbyLoop=()=>{const dt=Math.min(clock.getDelta(),.033);if(state==='lobby')move(dt);shadow.position.set(pos.x,(cast(V(pos.x,pos.y+.4,pos.z),DOWN,9)?.point.y??pos.y)+.02,pos.z);for(let i=1;i<900;i+=3){flakes[i]-=dt;if(flakes[i]<0)flakes[i]=14}sg.attributes.position.needsUpdate=true;mixer?.update(dt);player.position.copy(pos);
  const lobby=state==='lobby',t=V(pos.x,pos.y+(lobby?1.4:1.3),pos.z),dir=V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
  let dist=lobby?5:4.6;const h=cast(t,dir,dist+.3);if(h)dist=Math.max(.6,h.distance-.3);
  cam.position.copy(t).addScaledVector(dir,dist);cam.lookAt(t);R.render(scene,cam)});
@@ -236,6 +236,8 @@ async function online(){
  setInterval(()=>{if(slot!==null){const p=packet(),j=JSON.stringify(p);if(j!==sent){sent=j;D.set(R_('lobby/players/'+uid),p).catch(e=>{console.warn(e);sent=''})}}
   const pr=nick+'|'+skin;if(pr!==saved&&pr!==prev){F.setDoc(doc,{nick,skin,updatedAt:F.serverTimestamp()}).then(()=>saved=pr).catch(console.warn)}prev=pr},100);
  let lastText='';
+ const rb=document.createElement('button');rb.textContent='Гонки';rb.style.cssText='position:fixed;left:50%;top:80px;translate:-50%;z-index:2';document.body.append(rb);
+ rb.onclick=async()=>{go('menu');try{const {startRace}=await import('./games/snowmobile-racing.js');await startRace({THREE,loader,R,D,db,uid,mobile,nick:()=>nick,offset:()=>offset,exit:()=>{resize();R.setAnimationLoop(window.lobbyLoop)}})}catch(e){console.warn(e);alert('Гонка не загрузилась: '+e.message);document.querySelector('#rx')?.click()}};
  $('form').onsubmit=async e=>{e.preventDefault();const m=$('say').value.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,150),now=Date.now();
   if(!m||slot===null)return;if(now-lastSay<2000||(m===lastText&&now-lastSay<15000)){$('say').placeholder='Не так часто';return}
   lastSay=now;lastText=m;const id=D.push(R_('lobby/chat')).key,t=D.serverTimestamp();
