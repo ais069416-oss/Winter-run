@@ -237,7 +237,7 @@ async function online(){
   const pr=nick+'|'+skin;if(pr!==saved&&pr!==prev){F.setDoc(doc,{nick,skin,updatedAt:F.serverTimestamp()}).then(()=>saved=pr).catch(console.warn)}prev=pr},100);
  let lastText='';
  const rb=document.createElement('button');rb.textContent='Гонки';rb.style.cssText='position:fixed;left:50%;top:80px;translate:-50%;z-index:2';document.body.append(rb);
- rb.onclick=async()=>{go('menu');try{const {startRace}=await import('./games/snowmobile-racing.js');await startRace({THREE,loader,R,D,db,uid,mobile,nick:()=>nick,offset:()=>offset,exit:()=>{resize();R.setAnimationLoop(window.lobbyLoop)}})}catch(e){console.warn(e);alert('Гонка не загрузилась: '+e.message);document.querySelector('#rx')?.click()}};
+ rb.onclick=async()=>{go('menu');try{const {startRace}=await import('./games/snowmobile-racing.js?v=2');await startRace({THREE,loader,R,D,db,uid,mobile,template,make,makeClip,skin:()=>skin,nick:()=>nick,offset:()=>offset,exit:()=>{resize();R.setAnimationLoop(window.lobbyLoop)}})}catch(e){console.warn(e);alert('Гонка не загрузилась: '+e.message);document.querySelector('#rx')?.click()}};
  $('form').onsubmit=async e=>{e.preventDefault();const m=$('say').value.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,150),now=Date.now();
   if(!m||slot===null)return;if(now-lastSay<2000||(m===lastText&&now-lastSay<15000)){$('say').placeholder='Не так часто';return}
   lastSay=now;lastText=m;const id=D.push(R_('lobby/chat')).key,t=D.serverTimestamp();
