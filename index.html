@@ -223,7 +223,7 @@ async function online(){
   let step='чтение';try{const own=(await D.get(R_('lobby/owner/'+uid))).val(),taken=(await D.get(R_('lobby/slots'))).val()||{};
    let got=null;for(const i of [own,...'0123456789']){if(i===null||(taken[i]&&taken[i]!==uid))continue;try{await D.update(R_('lobby'),{['slots/'+i]:uid,['owner/'+uid]:i});got=i;break}catch(e){console.warn(e)}}
    if(got===null){status('r','Лобби заполнено или нет доступа');setTimeout(join,5000);return}
-   step='отключение';await D.onDisconnect(R_('lobby')).update({['slots/'+got]:null,['owner/'+uid]:null,['players/'+uid]:null});
+   step='отключение';await D.onDisconnect(R_('lobby')).update({['slots/'+got]:null,['players/'+uid]:null});
    slot=got;spawn.set(POINTS[got][0],0,POINTS[got][1]);pos.copy(spawn);step='игрок';await D.set(R_('lobby/players/'+uid),packet());step='подписка';
    const P=R_('lobby/players'),other=f=>s=>s.key!==uid&&f(s);
    offs=[D.onChildAdded(P,other(s=>upsert(s.key,s.val()))),D.onChildChanged(P,other(s=>upsert(s.key,s.val()))),D.onChildRemoved(P,s=>drop(s.key)),
