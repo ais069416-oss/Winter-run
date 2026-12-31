@@ -58,7 +58,7 @@ if(mobile){const j=q('j'),mv=e=>{const r=j.getBoundingClientRect();joy.x=Math.ma
  j.onpointerdown=e=>{j.setPointerCapture(e.pointerId);mv(e)};j.onpointermove=e=>j.hasPointerCapture(e.pointerId)&&mv(e);j.onpointerup=j.onpointercancel=()=>joy.x=joy.y=0;
  q('fire').onpointerdown=()=>firing=true;q('fire').onpointerup=q('fire').onpointercancel=()=>firing=false;q('gr').onpointerdown=grenade;q('sw').onpointerdown=swap;q('rl').onpointerdown=recharge}
 const clock=new THREE.Clock();let sent=0,prev='',knifeT=0;
-R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033);cool-=dt;if(reload>0&&(reload-=dt)<=0){const n=Math.min(8-ammo,spare);ammo+=n;spare-=n}if(firing)attack();
+R.setAnimationLoop(()=>{try{const dt=Math.min(clock.getDelta(),.033);cool-=dt;if(reload>0&&(reload-=dt)<=0){const n=Math.min(8-ammo,spare);ammo+=n;spare-=n}if(firing)attack();
  let x=(keys.KeyD||0)-(keys.KeyA||0)+joy.x,z=(keys.KeyW||0)-(keys.KeyS||0)-joy.y;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}
  const s=Math.sin(yaw),c=Math.cos(yaw),move=V(x*c-z*s,0,-x*s-z*c).multiplyScalar(alive()?6*dt:0),len=move.length();
  if(len>1e-4){pos.add(move);for(const k of [.6,1.3]){const p=pos.clone();p.y+=k;solid(p,.45,pos)}}
@@ -71,7 +71,7 @@ R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033);cool-=dt;if(rel
   if(f.t<=0){scene.remove(f.g);fx.splice(i,1);if(f.grenade)explode(f.g.position,f.mine)}}
  items.forEach((it,i)=>{it.g.visible=now()-it.at>20000;it.g.rotation.y+=dt;if(it.g.visible&&alive()&&it.g.position.distanceTo(muzzle())<1.8&&!it.busy){it.busy=true;D.set(P('items/'+i),{by:uid,at:D.serverTimestamp()}).then(()=>i%2?nades=Math.min(5,nades+1):spare+=16).catch(()=>{}).finally(()=>it.busy=false)}});
  if(performance.now()-sent>100){sent=performance.now();const d=toAim(),m={n:nick(),k:skin(),x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),r:+me.rotation.y.toFixed(2),a:anim,w:weapon,s:shots,t:throws,dx:+d.x.toFixed(2),dy:+d.y.toFixed(2),dz:+d.z.toFixed(2)},j=JSON.stringify(m);if(j!==prev){prev=j;D.set(P('players/'+uid),m).catch(fail)}}
- const ids=[uid,...peers.keys()],inR=ids.filter(i=>hpAll[i]?.rd===round?.id),live=inR.filter(i=>hpAll[i].v>0),kills=id=>Object.values(hpAll).filter(h=>h.rd===round?.id&&h.v<=0&&h.by===id).length,over=inR.length>1&&live.length<2;
+ const ids=[uid,...peers.keys()],inR=ids.filter(i=>round&&hpAll[i]?.rd===round.id),live=inR.filter(i=>hpAll[i].v>0),kills=id=>Object.values(hpAll).filter(h=>h.rd===round?.id&&h.v<=0&&h.by===id).length,over=inR.length>1&&live.length<2;
  q('h').textContent=`Здоровье ${alive()?hpAll[uid].v:0}\n${weapon===1?`Снегомёт ${ammo}/${spare}${reload>0?' (перезарядка)':''}`:'Ледяной нож'}\nГранаты ${nades}\nУстранения ${kills(uid)}`;
  q('c').textContent=over?'Итоги раунда\n'+inR.sort((a,b)=>kills(b)-kills(a)).map(i=>`${i===uid?nick():peers.get(i).n}: ${kills(i)}${hpAll[i].v>0?' (выжил)':''}`).join('\n'):alive()?'':'Вы выбыли до конца раунда';
  if(!peers.size){wait=3;q('c').textContent=`Ожидание игроков… 1/2\nПусть друг тоже нажмёт «Шутер»`}else if(wait>0){wait-=dt;q('c').textContent=`Игроков: ${peers.size+1}. Старт через ${Math.ceil(Math.max(wait,0))}`}
@@ -80,5 +80,5 @@ R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033);cool-=dt;if(rel
  const head=pos.clone().add(V(0,1.8,0)),back=aim().negate();let dist=.6;while(dist<4&&!solid(head.clone().addScaledVector(back,dist+.4),.3))dist+=.4;cam.position.copy(head).addScaledVector(back,Math.min(dist,4));
  if((tick-=dt)<=0){tick=.3;chunks.forEach(c=>c.visible=Math.hypot(c.cx-pos.x,c.cz-pos.z)<view+12)}
  frames++;spent+=dt;if(frames===60){if(spent/60>.028){view=28;R.setPixelRatio(.65);scene.fog.near=16;scene.fog.far=view}frames=0;spent=0}
- cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();cam.lookAt(cam.position.clone().add(aim()));R.render(scene,cam)});
+ cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();cam.lookAt(cam.position.clone().add(aim()));R.render(scene,cam)}catch(e){fail(e)}});
 }
