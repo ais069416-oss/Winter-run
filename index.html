@@ -220,18 +220,18 @@ async function online(){
  const packet=()=>({s:slot,n:nick,k:skin,x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),r:+player.rotation.y.toFixed(2),a:state==='lobby'?cur||'Idle':'Idle'});
  const leave=()=>{offs.forEach(f=>f());offs=[];slot=null;sent='';[...peers.keys()].forEach(drop)};
  async function join(){if(joining||!connected||slot!==null)return;joining=true;status('y','Подключение…');
-  try{const own=(await D.get(R_('lobby/owner/'+uid))).val(),taken=(await D.get(R_('lobby/slots'))).val()||{};
+  let step='чтение';try{const own=(await D.get(R_('lobby/owner/'+uid))).val(),taken=(await D.get(R_('lobby/slots'))).val()||{};
    let got=null;for(const i of [own,...'0123456789']){if(i===null||(taken[i]&&taken[i]!==uid))continue;try{await D.update(R_('lobby'),{['slots/'+i]:uid,['owner/'+uid]:i});got=i;break}catch(e){console.warn(e)}}
    if(got===null){status('r','Лобби заполнено или нет доступа');setTimeout(join,5000);return}
-   await D.onDisconnect(R_('lobby')).update({['slots/'+got]:null,['owner/'+uid]:null,['players/'+uid]:null});
-   slot=got;spawn.set(POINTS[got][0],0,POINTS[got][1]);pos.copy(spawn);await D.set(R_('lobby/players/'+uid),packet());
+   step='отключение';await D.onDisconnect(R_('lobby')).update({['slots/'+got]:null,['owner/'+uid]:null,['players/'+uid]:null});
+   slot=got;spawn.set(POINTS[got][0],0,POINTS[got][1]);pos.copy(spawn);step='игрок';await D.set(R_('lobby/players/'+uid),packet());step='подписка';
    const P=R_('lobby/players'),other=f=>s=>s.key!==uid&&f(s);
    offs=[D.onChildAdded(P,other(s=>upsert(s.key,s.val()))),D.onChildChanged(P,other(s=>upsert(s.key,s.val()))),D.onChildRemoved(P,s=>drop(s.key)),
     D.onValue(R_('lobby/slots'),s=>{const v=s.val()||{};status('g','Игроки онлайн: '+Object.values(v).filter(Boolean).length+'/10');if(slot!==null&&v[slot]!==uid){leave();setTimeout(join,500)}}),
     D.onChildAdded(D.query(R_('lobby/chat'),D.limitToLast(50)),s=>{const m=s.val();if($('m'+s.key))return;const d=document.createElement('div'),t=document.createElement('small'),b=document.createElement('b');d.id='m'+s.key;
      t.textContent=new Date(m.t).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});b.textContent=m.n+': ';b.style.color=color(m.u);d.append(t,b,m.m);$('log').append(d);while($('log').children.length>50)$('log').firstChild.remove();$('log').scrollTop=1e6})];
    D.get(D.query(R_('lobby/chat'),D.orderByChild('t'),D.endAt(Date.now()+offset-3700000))).then(s=>s.forEach(c=>{D.remove(c.ref).catch(()=>{})})).catch(()=>{});
-  }catch(e){console.warn(e);status('r','Ошибка подключения');setTimeout(join,5000)}finally{joining=false}}
+  }catch(e){console.warn(e);leave();status('r','Ошибка ('+step+'): '+String(e.code||e.message).slice(0,60));setTimeout(join,5000)}finally{joining=false}}
  D.onValue(R_('.info/connected'),s=>{connected=!!s.val();if(connected)join();else{leave();status('r','Нет соединения')}});
  setInterval(()=>{if(slot!==null){const p=packet(),j=JSON.stringify(p);if(j!==sent){sent=j;D.set(R_('lobby/players/'+uid),p).catch(e=>{console.warn(e);sent=''})}}
   const pr=nick+'|'+skin;if(pr!==saved&&pr!==prev){F.setDoc(doc,{nick,skin,updatedAt:F.serverTimestamp()}).then(()=>saved=pr).catch(console.warn)}prev=pr},100);
