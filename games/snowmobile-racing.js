@@ -7,12 +7,20 @@ ui.innerHTML=`<style>body.race>:not(canvas):not(#race){display:none!important}#r
 <div id="rh"></div><div id="rc">Загрузка трассы…</div><button id="rx">Выйти</button><button id="rs" hidden>Старт</button>${mobile?'<div id="rj"></div><button id="rb">Тормоз</button><button id="ru">Прыжок</button>':''}`;
 const q=i=>ui.querySelector('#'+i),keys={},joy={x:0,y:0};let off=[],dead=false,S=null;
 const key=e=>{keys[e.code]=e.type==='keydown'};addEventListener('keydown',key);addEventListener('keyup',key);
-const quit=()=>{dead=true;off.forEach(f=>f());removeEventListener('keydown',key);removeEventListener('keyup',key);D.remove(P('players/'+uid)).catch(()=>{});R.setAnimationLoop(null);ui.remove();document.body.classList.remove('race');exit()};
+const quit=()=>{dead=true;off.forEach(f=>f());removeEventListener('keydown',key);removeEventListener('keyup',key);D.remove(P('players/'+uid)).catch(()=>{});R.setAnimationLoop(null);try{scene.traverse(o=>o.geometry?.dispose());R.renderLists.dispose()}catch{}ui.remove();document.body.classList.remove('race');exit()};
 q('rx').onclick=quit;
 const [track,sled]=await Promise.all([loader.loadAsync('./snowmobile-racing-map-textured.glb',e=>e.total&&(q('rc').textContent=`Загрузка трассы ${Math.round(e.loaded/e.total*100)}%`)),loader.loadAsync('./snowmobile.glb')]);if(dead)return;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#9fc4ee');scene.fog=new THREE.Fog('#9fc4ee',200,800);
 scene.add(new THREE.HemisphereLight('#fff','#667',2.2),track.scene);track.scene.updateMatrixWorld(true);
 const cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.5,1500);
+// чанки: рельеф режется на квадраты 80 м, дальние не рисуются
+const chunks=[],big=[];track.scene.traverse(o=>o.isMesh&&o.geometry.attributes.position.count>20000&&!o.isInstancedMesh&&big.push(o));
+for(const o of big){const g0=o.geometry.index?o.geometry.toNonIndexed():o.geometry,p=g0.attributes.position,cells=new Map(),w=V();for(let i=0;i<p.count;i+=3){w.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);const k=Math.floor(w.x/80)+','+Math.floor(w.z/80);let l=cells.get(k);if(!l)cells.set(k,l=[]);l.push(i)}
+ const holder=new THREE.Group();holder.name=o.name;o.parent.add(holder);holder.position.copy(o.position);holder.quaternion.copy(o.quaternion);holder.scale.copy(o.scale);
+ for(const l of cells.values()){const g=new THREE.BufferGeometry();for(const [n,a] of Object.entries(g0.attributes)){const s=a.itemSize,arr=new a.array.constructor(l.length*3*s);l.forEach((i,j)=>arr.set(a.array.subarray(i*s,(i+3)*s),j*3*s));g.setAttribute(n,new THREE.BufferAttribute(arr,s,a.normalized))}g.computeBoundingSphere();holder.add(new THREE.Mesh(g,o.material))}
+ o.removeFromParent();o.geometry.dispose()}
+track.scene.updateMatrixWorld(true);track.scene.traverse(o=>{if(!o.isMesh)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();chunks.push([o,o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld)])});
+const view=mobile?220:600;scene.fog.near=view*.5;scene.fog.far=view;let tick=0;
 // маршрут из вершин дороги
 const road=track.scene.getObjectByName('Road'),C=[],a=[];road.traverse(o=>{if(o.isMesh){const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++)a.push(V().fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld))}});
 for(let i=0;i+5<a.length;i+=6)C.push(a.slice(i,i+6).reduce((s,v)=>s.add(v),V()).divideScalar(6));
@@ -77,5 +85,6 @@ R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033),t=now(),go=!rac
  const place=1+[...peers.values()].filter(e=>e.i>idx).length;
  q('rh').textContent=`Место ${place}/${peers.size+1} · ${Math.round(idx/C.length*100)}% · ${Math.round(Math.abs(ns)*3.6)} км/ч`+(racing&&go&&!done?` · ${((t-start)/1000).toFixed(1)} с`:'');
  if(racing&&!done){const left=Math.ceil((start-t)/1000);q('rc').textContent=left>0?(left>3?'Приготовьтесь':left):t-start<1000?'GO!':''}
+ if((tick-=dt)<=0){tick=.3;for(const [o,s] of chunks)o.visible=Math.hypot(s.center.x-pos.x,s.center.z-pos.z)<view+s.radius}
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();cam.position.lerp(pos.clone().add(V(-Math.sin(head)*9,4.5,-Math.cos(head)*9)),1-Math.exp(-dt*6));cam.lookAt(pos.x,pos.y+1.5,pos.z);R.render(scene,cam)});
 }
